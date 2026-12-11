@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Detagama CRM</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem;color:#222}</style>
+</head>
+<body>
+<h1>Detagama CRM</h1>
+<p id="msg">Vidinė UAB „Detagama“ pardavimų sistema. Šis puslapis tik grąžina jus į CRM po prisijungimo su Google.</p>
+<p><a href="privacy.html">Privatumo politika</a></p>
+<script>
+// Forwards Google's sign-in answer to the CRM on the company network. Only local-network addresses are accepted.
+(function () {
+  var q = new URLSearchParams(location.search);
+  var state = q.get('state');
+  if (!state) return;
+  var msg = document.getElementById('msg');
+  function fail() { msg.textContent = 'Nepavyko grįžti į CRM. Bandykite prisijungti dar kartą.'; }
+  try {
+    var b64 = state.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    var s = JSON.parse(atob(b64));
+    var u = new URL(s.o);
+    var h = u.hostname;
+    var local = h === 'localhost' || /^127\./.test(h) || /^10\./.test(h) || /^192\.168\./.test(h) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(h) || /\.local$/.test(h) || h.indexOf('.') === -1;
+    if (!(u.protocol === 'http:' || u.protocol === 'https:') || !local || u.origin !== s.o) return fail();
+    var out = new URLSearchParams();
+    out.set('state', state);
+    if (q.get('code')) out.set('code', q.get('code'));
+    if (q.get('error')) out.set('error', q.get('error'));
+    location.replace(u.origin + '/api/google/callback?' + out.toString());
+  } catch (e) { fail(); }
+})();
+</script>
+</body>
+</html>
